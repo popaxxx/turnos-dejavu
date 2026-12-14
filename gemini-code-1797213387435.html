@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEJAVU — Reservas Peluquería y Uñas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            crema: {
+              50: '#FDFBF7',
+              100: '#F8F3EA',
+              200: '#EFE5D5',
+              300: '#E2D2BA',
+              400: '#CDB595',
+            },
+            choco: {
+              500: '#8B5A3C',
+              600: '#72462C',
+              700: '#5A3520',
+              800: '#422515',
+              900: '#2D180C',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8F3EA;
+      color: #2D180C;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .calendar-day {
+      transition: all 0.15s ease;
+    }
+    .calendar-day:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-choco-900 text-crema-50 shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-crema-50">DEJAVU · Estudio</h1>
+        <p class="text-xs sm:text-sm text-crema-300">Turnos online · Peluquería &amp; Uñas</p>
+      </div>
+      <div class="flex items-center bg-choco-800 p-1 rounded-xl border border-choco-700">
+        <button id="btnViewClient" onclick="switchMode('client')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-crema-100 text-choco-900 shadow">
+          Vista Clienta
+        </button>
+        <button id="btnViewAdmin" onclick="switchMode('admin')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-crema-200 hover:text-white flex items-center gap-1.5">
+          <span id="adminLockIcon">🔒</span> Modo Admin
+          <span id="pendingBadge" class="hidden bg-amber-500 text-choco-900 text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ==================== VISTA CLIENTA ==================== -->
+    <section id="clientView" class="space-y-6">
+
+      <!-- Selector de Especialidad -->
+      <div class="bg-crema-50 border border-crema-300 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <p class="text-xs uppercase tracking-wider font-bold text-choco-600 mb-3">1. Elegí el área de atención</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="tabClientHair" onclick="selectClientCategory('peluqueria')" class="p-3.5 sm:p-4 rounded-xl border-2 text-left transition flex items-center justify-between border-choco-700 bg-crema-200/70">
+            <div>
+              <span class="block font-bold text-base sm:text-lg text-choco-900">Peluquería</span>
+              <span class="text-xs text-choco-600">Corte, color, tratamientos</span>
+            </div>
+            <span class="text-2xl">✂️</span>
+          </button>
+          <button id="tabClientNails" onclick="selectClientCategory('unas')" class="p-3.5 sm:p-4 rounded-xl border-2 text-left transition flex items-center justify-between border-crema-300 bg-crema-50 hover:bg-crema-100">
+            <div>
+              <span class="block font-bold text-base sm:text-lg text-choco-900">Uñas</span>
+              <span class="text-xs text-choco-600">Soft gel, acrygel, pies</span>
+            </div>
+            <span class="text-2xl">💅</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Columna Izquierda: Calendario y Horarios -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <p class="text-xs uppercase tracking-wider font-bold text-choco-600">2. Seleccioná una fecha disponible</p>
+                <h2 id="clientCalTitle" class="text-lg font-bold text-choco-900 mt-0.5">Agenda Peluquería</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-lg border border-crema-300 bg-crema-100 hover:bg-crema-200 text-choco-800 font-bold">&lt;</button>
+                <span id="clientMonthLabel" class="font-bold text-sm sm:text-base text-choco-900 min-w-[130px] text-center capitalize"></span>
+                <button onclick="changeMonth(1)" class="w-9 h-9 rounded-lg border border-crema-300 bg-crema-100 hover:bg-crema-200 text-choco-800 font-bold">&gt;</button>
+              </div>
+            </div>
+
+            <!-- Leyenda -->
+            <div class="flex flex-wrap gap-4 text-xs text-choco-700 mb-4 pb-3 border-b border-crema-200">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-crema-100 border border-crema-400 inline-block"></span> Disponible</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-choco-700 inline-block"></span> Seleccionada</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-choco-900/20 inline-block"></span> No disponible / Domingo</span>
+            </div>
+
+            <!-- Días de la semana -->
+            <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-choco-600 mb-2">
+              <div class="text-choco-500/70">Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+            </div>
+
+            <!-- Grilla de días -->
+            <div id="clientCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+            <p class="text-[11px] text-choco-600 mt-3">* Horarios de atención: Lunes a Sábados de 09:00 a 19:00 hs (Domingos cerrado).</p>
+          </div>
+
+          <!-- Disponibilidad horaria para la fecha elegida -->
+          <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <p class="text-xs uppercase tracking-wider font-bold text-choco-600">Horarios de la fecha elegida</p>
+                <h3 id="clientSlotsSubtitle" class="text-sm font-bold text-choco-900">Tocá un día en el calendario para ver horarios</h3>
+              </div>
+              <span class="text-[11px] text-choco-700 bg-crema-200 px-2.5 py-1 rounded-lg font-semibold">
+                Al confirmar un turno, se bloquea ese horario y el siguiente
+              </span>
+            </div>
+            <div id="clientTimeSlotsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Formulario y Seña -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm">
+            <p class="text-xs uppercase tracking-wider font-bold text-choco-600 mb-3">3. Completá tu reserva</p>
+
+            <form id="bookingForm" onsubmit="submitBooking(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-choco-800 mb-1">Fecha elegida</label>
+                <input type="text" id="selectedDateDisplay" readonly placeholder="Tocá un día en el calendario" class="w-full px-3.5 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-choco-900 font-semibold text-sm focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-choco-800 mb-1">Servicios (podés marcar uno o más)</label>
+                <div id="clientServicesList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-choco-800 mb-1">Horario (09:00 a 19:00 hs)</label>
+                  <select id="clientTime" required onchange="syncSelectedTimeFromDropdown(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-choco-900 text-sm font-medium focus:outline-none focus:border-choco-600">
+                    <option value="09:00">09:00 hs</option>
+                    <option value="10:00">10:00 hs</option>
+                    <option value="11:00">11:00 hs</option>
+                    <option value="12:00">12:00 hs</option>
+                    <option value="13:00">13:00 hs</option>
+                    <option value="14:00">14:00 hs</option>
+                    <option value="15:00">15:00 hs</option>
+                    <option value="16:00">16:00 hs</option>
+                    <option value="17:00">17:00 hs</option>
+                    <option value="18:00">18:00 hs</option>
+                    <option value="19:00">19:00 hs</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-choco-800 mb-1">Tu WhatsApp</label>
+                  <input type="tel" id="clientPhone" required placeholder="Ej: 5493425000000" class="w-full px-3 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-choco-900 text-sm focus:outline-none focus:border-choco-600" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-choco-800 mb-1">Tu nombre y apellido</label>
+                <input type="text" id="clientName" required placeholder="Ej: Camila Pérez" class="w-full px-3.5 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-choco-900 text-sm focus:outline-none focus:border-choco-600" />
+              </div>
+
+              <!-- Resumen Seña 50% -->
+              <div class="bg-crema-200/80 border border-choco-500/30 rounded-xl p-4 space-y-2.5">
+                <div class="flex justify-between text-xs text-choco-700">
+                  <span>Valor total estimado:</span>
+                  <span id="totalPriceLabel" class="font-bold text-choco-900">$0</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-crema-300 pt-2">
+                  <span class="text-sm font-bold text-choco-900">Seña para reservar (50%):</span>
+                  <span id="depositPriceLabel" class="text-lg font-extrabold text-choco-700">$0</span>
+                </div>
+
+                <div class="bg-crema-50 rounded-lg p-2.5 border border-crema-300 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="block text-[11px] text-choco-600 font-medium">Alias para transferir seña:</span>
+                    <span id="displayAlias" class="font-mono font-bold text-sm text-choco-900">DEJAVU.RESERVAS</span>
+                  </div>
+                  <button type="button" onclick="copyAlias()" id="btnCopyAlias" class="px-3 py-1.5 rounded-lg bg-choco-700 hover:bg-choco-800 text-crema-50 text-xs font-semibold transition">
+                    Copiar alias
+                  </button>
+                </div>
+
+                <p class="text-[11px] text-choco-700 leading-relaxed">
+                  Luego de solicitar el turno, enviá el comprobante de la seña por WhatsApp para que confirmemos la fecha y el horario en el calendario.
+                </p>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-choco-800 hover:bg-choco-900 text-crema-50 font-bold text-sm shadow transition">
+                Solicitar turno
+              </button>
+            </form>
+          </div>
+
+          <!-- Tarjeta post-solicitud con botón de WhatsApp -->
+          <div id="postBookingCard" class="hidden bg-choco-800 text-crema-50 rounded-2xl p-5 shadow-md space-y-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-choco-900 text-xs font-bold mb-1">Solicitud registrada</span>
+                <h3 class="font-bold text-base">¡Falta enviar tu comprobante!</h3>
+              </div>
+              <button onclick="document.getElementById('postBookingCard').classList.add('hidden')" class="text-crema-300 hover:text-white text-sm">✕</button>
+            </div>
+            <p id="postBookingSummary" class="text-xs text-crema-200 leading-relaxed"></p>
+            <a id="btnSendReceiptWpp" href="#" target="_blank" rel="noopener" class="block w-full text-center py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
+              Enviar comprobante por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODO ADMIN ==================== -->
+    <section id="adminView" class="hidden space-y-6">
+
+      <!-- Barra de Sesión Admin -->
+      <div class="bg-choco-800 text-crema-50 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <span>🔓</span>
+          <span>Sesión de administración activa</span>
+        </div>
+        <button onclick="lockAdmin()" class="px-3.5 py-1.5 rounded-xl bg-crema-100 hover:bg-white text-choco-900 text-xs font-bold transition">
+          Bloquear / Salir de Admin
+        </button>
+      </div>
+
+      <!-- Cargar Nuevo Turno Manualmente (Admin) -->
+      <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-choco-900">+ Agendar Turno Manualmente</h2>
+          <p class="text-xs text-choco-600">Cargá un turno recibido por WhatsApp o en el local (horarios de 09:00 a 19:00 hs · Domingos no laborales). Al confirmar, se bloquean el horario elegido y el siguiente.</p>
+        </div>
+
+        <form id="adminBookingForm" onsubmit="submitAdminBooking(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-choco-800 mb-1">Área</label>
+            <select id="adminBkCategory" onchange="renderAdminBookingServices()" class="w-full px-3 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm font-bold text-choco-900">
+              <option value="peluqueria">✂️ Peluquería</option>
+              <option value="unas">💅 Uñas</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-choco-800 mb-1">Fecha (Lun a Sáb)</label>
+            <input type="date" id="adminBkDate" required onchange="validateAdminDateSunday(this)" class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm text-choco-900" />
+          </div>
+
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-choco-800 mb-1">Horario (9 a 19 hs)</label>
+            <select id="adminBkTime" required class="w-full px-3 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm font-medium text-choco-900">
+              <option value="09:00">09:00 hs</option>
+              <option value="10:00">10:00 hs</option>
+              <option value="11:00">11:00 hs</option>
+              <option value="12:00">12:00 hs</option>
+              <option value="13:00">13:00 hs</option>
+              <option value="14:00">14:00 hs</option>
+              <option value="15:00">15:00 hs</option>
+              <option value="16:00">16:00 hs</option>
+              <option value="17:00">17:00 hs</option>
+              <option value="18:00">18:00 hs</option>
+              <option value="19:00">19:00 hs</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-choco-800 mb-1">Estado inicial</label>
+            <select id="adminBkStatus" class="w-full px-3 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm font-bold text-choco-900">
+              <option value="confirmed">Confirmado (bloquea turno + sig.)</option>
+              <option value="pending">Pendiente de seña</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-bold text-choco-800 mb-1">Nombre y apellido de la clienta</label>
+            <input type="text" id="adminBkClientName" required placeholder="Ej: Lucía Gómez" class="w-full px-3.5 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm text-choco-900" />
+          </div>
+
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-bold text-choco-800 mb-1">WhatsApp de la clienta</label>
+            <input type="tel" id="adminBkClientPhone" required placeholder="Ej: 5493425000000" class="w-full px-3.5 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-xs sm:text-sm text-choco-900" />
+          </div>
+
+          <div class="sm:col-span-12">
+            <label class="block text-xs font-bold text-choco-800 mb-1.5">Servicios a realizar</label>
+            <div id="adminBookingServicesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-crema-200">
+            <div class="text-xs text-choco-800">
+              Total: <strong id="adminBkTotalLabel">$0</strong> · Seña 50%: <strong id="adminBkDepositLabel" class="text-choco-700">$0</strong>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-choco-800 hover:bg-choco-900 text-crema-50 text-xs font-bold shadow transition">
+              Guardar turno en agenda
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Solicitudes Pendientes y Confirmadas -->
+      <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-choco-900">Solicitudes y Turnos Agendados</h2>
+            <p class="text-xs text-choco-600">Al confirmar un turno, el <strong>horario elegido y el siguiente</strong> pasan a <strong>No disponible</strong> y se prepara el mensaje de confirmación para la clienta.</p>
+          </div>
+          <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-lg border border-crema-300 bg-crema-100 hover:bg-crema-200 text-xs font-semibold text-choco-800">
+            Restaurar servicios y limpiar agenda
+          </button>
+        </div>
+
+        <div id="adminBookingsList" class="space-y-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Gestión de Servicios -->
+        <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-choco-900">Servicios y Precios</h2>
+            <p class="text-xs text-choco-600">Agregá o quitá servicios de Peluquería y Manicura (la seña del 50% se calcula sola).</p>
+          </div>
+
+          <form onsubmit="addService(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <select id="newServiceCat" class="sm:col-span-4 px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-xs font-bold text-choco-900">
+              <option value="peluqueria">Peluquería</option>
+              <option value="unas">Manicura</option>
+            </select>
+            <input type="text" id="newServiceName" required placeholder="Nombre del servicio" class="sm:col-span-5 px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-xs text-choco-900" />
+            <input type="number" id="newServicePrice" required min="0" step="100" placeholder="Precio ($)" class="sm:col-span-3 px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-xs text-choco-900" />
+            <button type="submit" class="sm:col-span-12 py-2 rounded-xl bg-choco-700 hover:bg-choco-800 text-crema-50 text-xs font-bold transition">
+              + Agregar servicio
+            </button>
+          </form>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase text-choco-700 mb-2">✂️ Peluquería</h3>
+              <div id="adminServicesHair" class="space-y-1.5 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold uppercase text-choco-700 mb-2">💅 Manicura</h3>
+              <div id="adminServicesNails" class="space-y-1.5 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configuración de Alias, WhatsApp, Dirección y Contraseña -->
+        <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-choco-900">Datos del Local y Seguridad</h2>
+            <p class="text-xs text-choco-600">Configurá el alias, los WhatsApp, la dirección y la contraseña de acceso al panel Admin.</p>
+          </div>
+
+          <form onsubmit="saveSettings(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-choco-800 mb-1">Alias para señas</label>
+              <input type="text" id="cfgAlias" required class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-sm font-mono font-bold text-choco-900" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-choco-800 mb-1">WhatsApp Peluquera (con 549...)</label>
+                <input type="text" id="cfgWppHair" required placeholder="5493425111111" class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-sm text-choco-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-choco-800 mb-1">WhatsApp Manicura (con 549...)</label>
+                <input type="text" id="cfgWppNails" required placeholder="5493425222222" class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-sm text-choco-900" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-choco-800 mb-1">Dirección del local</label>
+              <input type="text" id="cfgAddress" required placeholder="Ej: Av. Luján 2450, Santo Tomé" class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-sm text-choco-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-choco-800 mb-1">Contraseña de Modo Admin</label>
+              <input type="text" id="cfgAdminPass" required minlength="4" placeholder="Ej: dejavu2026" class="w-full px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-sm font-mono text-choco-900" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-choco-800 hover:bg-choco-900 text-crema-50 text-xs font-bold transition">
+              Guardar configuración
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Bloqueo / Desbloqueo Manual de Fechas y Horarios -->
+      <div class="bg-crema-50 border border-crema-300 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-choco-900">Control Manual de Calendarios y Horarios</h2>
+            <p class="text-xs text-choco-600">Hacé clic en un día laboral (Lun a Sáb) para verlo/bloquearlo. Los domingos son no laborales.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="adminCalCategory" onchange="selectedAdminInspectDate = ''; renderAdminCalendar(); renderAdminDaySlots();" class="px-3 py-2 rounded-xl bg-crema-100 border border-crema-300 text-xs font-bold text-choco-900">
+              <option value="peluqueria">Calendario Peluquería</option>
+              <option value="unas">Calendario Manicura</option>
+            </select>
+            <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-lg border border-crema-300 bg-crema-100 font-bold text-choco-800">&lt;</button>
+            <span id="adminMonthLabel" class="font-bold text-xs sm:text-sm text-choco-900 min-w-[120px] text-center capitalize"></span>
+            <button onclick="changeMonth(1)" class="w-8 h-8 rounded-lg border border-crema-300 bg-crema-100 font-bold text-choco-800">&gt;</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-choco-600">
+          <div class="text-choco-500/70">Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+        </div>
+        <div id="adminCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+        <!-- Bloqueo de horarios individuales del día seleccionado en Admin -->
+        <div id="adminDaySlotsPanel" class="bg-crema-100 border border-crema-300 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="adminDaySlotsTitle" class="text-sm font-bold text-choco-900">Horarios del día seleccionado</h3>
+              <p class="text-[11px] text-choco-600">Tocá un horario para marcarlo como No disponible o liberarlo manualmente.</p>
+            </div>
+            <button type="button" id="btnToggleWholeDayAdmin" onclick="toggleSelectedAdminDayBlock()" class="hidden px-3 py-1.5 rounded-lg bg-choco-800 hover:bg-choco-900 text-crema-50 text-xs font-bold transition">
+              Bloquear / Liberar todo el día
+            </button>
+          </div>
+          <div id="adminDaySlotsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <p class="col-span-full text-xs text-choco-600">Seleccioná un día laboral arriba para gestionar sus horarios.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Modal Acceso Contraseña Modo Admin -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 bg-choco-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-crema-50 border border-crema-300 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-choco-900">🔒 Acceso Administrador</h3>
+        <button onclick="closeAdminLoginModal()" class="text-choco-600 hover:text-choco-900 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-choco-700">
+        Ingresá la contraseña para administrar los turnos, servicios y disponibilidad del calendario.
+      </p>
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+        <div>
+          <input type="password" id="adminPasswordInput" required placeholder="Contraseña" class="w-full px-3.5 py-2.5 rounded-xl bg-crema-100 border border-crema-300 text-sm text-choco-900 focus:outline-none focus:border-choco-700" />
+          <p id="adminLoginError" class="hidden text-xs text-red-700 font-semibold mt-1.5">Contraseña incorrecta. Intentá nuevamente.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminLoginModal()" class="flex-1 py-2.5 rounded-xl border border-crema-400 text-choco-800 hover:bg-crema-200 text-xs font-bold transition">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-choco-800 hover:bg-choco-900 text-crema-50 text-xs font-bold shadow transition">
+            Ingresar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmación WhatsApp para Clienta -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-choco-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-crema-50 border border-crema-300 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-choco-900">Turno Confirmado ✓</h3>
+        <button onclick="closeConfirmModal()" class="text-choco-600 hover:text-choco-900 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-choco-700">
+        El horario elegido y el siguiente ya figuran como <strong>No disponible</strong>. Enviá este mensaje automático desde el WhatsApp de <strong id="modalRoleLabel">la profesional</strong> a la clienta:
+      </p>
+      <textarea id="modalMessageText" rows="7" class="w-full p-3 rounded-xl bg-crema-100 border border-crema-300 text-xs text-choco-900 leading-relaxed focus:outline-none"></textarea>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button onclick="copyConfirmMessage()" class="flex-1 py-2.5 rounded-xl border border-choco-700 text-choco-800 hover:bg-crema-200 text-xs font-bold transition">
+          Copiar mensaje
+        </button>
+        <a id="modalWppLink" href="#" target="_blank" rel="noopener" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-center text-xs font-bold shadow transition">
+          Abrir WhatsApp y enviar
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dejavu_reservas_v2';
+    const TIME_SLOTS = [
+      '09:00', '10:00', '11:00', '12:00', '13:00',
+      '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'
+    ];
+
+    const DEFAULT_STATE = {
+      settings: {
+        alias: 'DEJAVU.RESERVAS',
+        wppHair: '5493425000001',
+        wppNails: '5493425000002',
+        address: 'Av. Luján 2450, Santo Tomé, Santa Fe',
+        adminPass: 'dejavu2026'
+      },
+      services: {
+        peluqueria: [
+          { id: 'p1', name: 'Corte y nutrición', price: 22000 },
+          { id: 'p2', name: 'Corte y lavado', price: 20000 },
+          { id: 'p3', name: 'Lavado y brushing', price: 18000 },
+          { id: 'p4', name: 'Lavado y planchita', price: 18000 },
+          { id: 'p5', name: 'Color', price: 30000 },
+          { id: 'p6', name: 'Baño de crema', price: 20000 },
+          { id: 'p7', name: 'Mechas con gorro', price: 70000 },
+          { id: 'p8', name: 'Balayage', price: 75000 },
+          { id: 'p9', name: 'Alisado', price: 40000 },
+          { id: 'p10', name: 'Nutrición', price: 20000 },
+          { id: 'p11', name: 'Keratina', price: 30000 },
+          { id: 'p12', name: 'Bótox', price: 30000 },
+          { id: 'p13', name: 'Biotina', price: 30000 },
+          { id: 'p14', name: 'Máscara Karseell', price: 25000 }
+        ],
+        unas: [
+          { id: 'u1', name: 'Manicura básica', price: 10000 },
+          { id: 'u2', name: 'Manicura masculina', price: 10000 },
+          { id: 'u3', name: 'Esmaltado semipermanente', price: 15000 },
+          { id: 'u4', name: 'Esculpidas en acrygel cualquier largo', price: 24000 },
+          { id: 'u5', name: 'Service de acrygel hasta 21 días', price: 23000 },
+          { id: 'u6', name: 'Kapping gel', price: 18 },
+          { id: 'u7', name: 'Soft gel cualquier largo', price: 23000 },
+          { id: 'u8', name: 'Press on personalizadas', price: 12500 },
+          { id: 'u9', name: 'Full set nail art extra', price: 3000 },
+          { id: 'u10', name: 'Retiro de otro salón (unica vez)', price: 8000 },
+          { id: 'u11', name: 'Arreglo por uña', price: 2500 },
+          { id: 'u12', name: 'Belleza de pies', price: 20000 },
+          { id: 'u13', name: 'Esmaltado semipermanente en pies', price: 20000 },
+          { id: 'u14', name: 'Spa de pies', price: 25000 }
+        ]
+      },
+      blockedDates: {
+        peluqueria: [],
+        unas: []
+      },
+      blockedSlots: {
+        peluqueria: {},
+        unas: {}
+      },
+      bookings: []
+    };
+
+    let state = loadState();
+    let isAdminAuthenticated = false;
+    let currentMonth = new Date();
+    currentMonth.setDate(1);
+    let clientCategory = 'peluqueria';
+    let selectedDate = '';
+    let selectedAdminInspectDate = '';
+    let selectedServiceIds = new Set();
+    let adminSelectedServiceIds = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          services: {
+            peluqueria: parsed.services?.peluqueria || DEFAULT_STATE.services.peluqueria,
+            unas: parsed.services?.unas || DEFAULT_STATE.services.unas
+          },
+          blockedDates: {
+            peluqueria: parsed.blockedDates?.peluqueria || [],
+            unas: parsed.blockedDates?.unas || []
+          },
+          blockedSlots: {
+            peluqueria: parsed.blockedSlots?.peluqueria || {},
+            unas: parsed.blockedSlots?.unas || {}
+          },
+          bookings: parsed.bookings || []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updatePendingBadge();
+    }
+
+    function resetDemoData() {
+      if (!confirm('¿Restaurar la lista completa de servicios, alias DEJAVU.RESERVAS y limpiar reservas/bloqueos de prueba?')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      selectedDate = '';
+      selectedAdminInspectDate = '';
+      selectedServiceIds.clear();
+      adminSelectedServiceIds.clear();
+      saveState();
+      renderAll();
+    }
+
+    function getBookedAndNextSlots(cat, dateIso) {
+      const blockedSet = new Set(state.blockedSlots?.[cat]?.[dateIso] || []);
+      state.bookings.forEach(b => {
+        if (b.category === cat && b.date === dateIso && b.status === 'confirmed') {
+          const idx = TIME_SLOTS.indexOf(b.time);
+          if (idx !== -1) {
+            blockedSet.add(TIME_SLOTS[idx]);
+            if (idx + 1 < TIME_SLOTS.length) {
+              blockedSet.add(TIME_SLOTS[idx + 1]);
+            }
+          }
+        }
+      });
+      return blockedSet;
+    }
+
+    function blockSlotAndNextForBooking(cat, dateIso, timeStr) {
+      if (!state.blockedSlots[cat]) state.blockedSlots[cat] = {};
+      if (!Array.isArray(state.blockedSlots[cat][dateIso])) {
+        state.blockedSlots[cat][dateIso] = [];
+      }
+      const idx = TIME_SLOTS.indexOf(timeStr);
+      const toBlock = [];
+      if (idx !== -1) {
+        toBlock.push(TIME_SLOTS[idx]);
+        if (idx + 1 < TIME_SLOTS.length) {
+          toBlock.push(TIME_SLOTS[idx + 1]);
+        }
+      } else if (timeStr) {
+        toBlock.push(timeStr);
+      }
+      toBlock.forEach(slot => {
+        if (!state.blockedSlots[cat][dateIso].includes(slot)) {
+          state.blockedSlots[cat][dateIso].push(slot);
+        }
+      });
+    }
+
+    function isSlotUnavailable(cat, dateIso, timeStr) {
+      if (!dateIso || isSundayISO(dateIso)) return true;
+      if (state.blockedDates?.[cat]?.includes(dateIso)) return true;
+      return getBookedAndNextSlots(cat, dateIso).has(timeStr);
+    }
+
+    function areAllSlotsUnavailable(cat, dateIso) {
+      return TIME_SLOTS.every(slot => isSlotUnavailable(cat, dateIso, slot));
+    }
+
+    function switchMode(mode) {
+      const clientView = document.getElementById('clientView');
+      const adminView = document.getElementById('adminView');
+      const btnClient = document.getElementById('btnViewClient');
+      const btnAdmin = document.getElementById('btnViewAdmin');
+
+      if (mode === 'client') {
+        clientView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        btnClient.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-crema-100 text-choco-900 shadow';
+        btnAdmin.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-crema-200 hover:text-white flex items-center gap-1.5';
+        renderClientView();
+      } else {
+        if (!isAdminAuthenticated) {
+          openAdminLoginModal();
+          return;
+        }
+        clientView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        btnAdmin.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-crema-100 text-choco-900 shadow flex items-center gap-1.5';
+        btnClient.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-crema-200 hover:text-white';
+        renderAdminView();
+      }
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('adminLoginError').classList.add('hidden');
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 50);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const entered = document.getElementById('adminPasswordInput').value;
+      const expected = state.settings.adminPass || 'dejavu2026';
+      if (entered === expected) {
+        isAdminAuthenticated = true;
+        document.getElementById('adminLockIcon').textContent = '🔓';
+        closeAdminLoginModal();
+        switchMode('admin');
+      } else {
+        document.getElementById('adminLoginError').classList.remove('hidden');
+        document.getElementById('adminPasswordInput').select();
+      }
+    }
+
+    function lockAdmin() {
+      isAdminAuthenticated = false;
+      document.getElementById('adminLockIcon').textContent = '🔒';
+      switchMode('client');
+    }
+
+    function selectClientCategory(cat) {
+      clientCategory = cat;
+      selectedDate = '';
+      selectedServiceIds.clear();
+      document.getElementById('selectedDateDisplay').value = '';
+      document.getElementById('postBookingCard').classList.add('hidden');
+
+      const tabHair = document.getElementById('tabClientHair');
+      const tabNails = document.getElementById('tabClientNails');
+      const activeCls = 'p-3.5 sm:p-4 rounded-xl border-2 text-left transition flex items-center justify-between border-choco-700 bg-crema-200/70';
+      const inactiveCls = 'p-3.5 sm:p-4 rounded-xl border-2 text-left transition flex items-center justify-between border-crema-300 bg-crema-50 hover:bg-crema-100';
+
+      tabHair.className = cat === 'peluqueria' ? activeCls : inactiveCls;
+      tabNails.className = cat === 'unas' ? activeCls : inactiveCls;
+      document.getElementById('clientCalTitle').textContent = cat === 'peluqueria' ? 'Agenda Peluquería' : 'Agenda Manicura';
+
+      renderClientView();
+    }
+
+    function changeMonth(delta) {
+      currentMonth.setMonth(currentMonth.getMonth() + delta);
+      renderClientCalendar();
+      renderAdminCalendar();
+    }
+
+    function formatDateISO(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function formatDateHuman(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function isSundayISO(iso) {
+      if (!iso) return false;
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).getDay() === 0;
+    }
+
+    function isDateUnavailable(cat, iso) {
+      if (isSundayISO(iso)) return true;
+      if (state.blockedDates[cat]?.includes(iso)) return true;
+      return areAllSlotsUnavailable(cat, iso);
+    }
+
+    function renderClientCalendar() {
+      const grid = document.getElementById('clientCalendarGrid');
+      const label = document.getElementById('clientMonthLabel');
+      const year = currentMonth.getFullYear();
+      const month = currentMonth.getMonth();
+
+      label.textContent = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayISO = formatDateISO(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = formatDateISO(year, month, d);
+        const past = iso < todayISO;
+        const sunday = isSundayISO(iso);
+        const unavailable = isDateUnavailable(clientCategory, iso);
+        const isSelected = selectedDate === iso;
+
+        let btnClass = 'calendar-day h-11 sm:h-12 rounded-xl text-xs sm:text-sm font-bold flex flex-col items-center justify-center border ';
+        let disabled = false;
+
+        if (past) {
+          btnClass += 'bg-crema-100/50 border-crema-200 text-choco-500/40 cursor-not-allowed';
+          disabled = true;
+        } else if (sunday) {
+          btnClass += 'bg-choco-900/10 border-crema-300 text-choco-500/60 cursor-not-allowed';
+          disabled = true;
+        } else if (unavailable) {
+          btnClass += 'bg-choco-900/15 border-choco-900/20 text-choco-700/60 cursor-not-allowed line-through';
+          disabled = true;
+        } else if (isSelected) {
+          btnClass += 'bg-choco-700 border-choco-900 text-crema-50 shadow';
+        } else {
+          btnClass += 'bg-crema-100 border-crema-300 text-choco-900 hover:bg-crema-200 cursor-pointer';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = disabled;
+        btn.className = btnClass;
+        let subLabel = '';
+        if (!past) {
+          if (sunday) subLabel = '<span class="text-[9px] font-normal">Cerrado</span>';
+          else if (unavailable) subLabel = '<span class="text-[9px] no-underline font-normal">Ocupado</span>';
+        }
+        btn.innerHTML = `<span>${d}</span>${subLabel}`;
+        if (!disabled) {
+          btn.onclick = () => {
+            selectedDate = iso;
+            document.getElementById('selectedDateDisplay').value = formatDateHuman(iso);
+            const firstFree = TIME_SLOTS.find(slot => !isSlotUnavailable(clientCategory, iso, slot));
+            if (firstFree) {
+              document.getElementById('clientTime').value = firstFree;
+            }
+            renderClientCalendar();
+            renderClientTimeSlots();
+          };
+        }
+        grid.appendChild(btn);
+      }
+
+      renderClientTimeSlots();
+    }
+
+    function renderClientTimeSlots() {
+      const grid = document.getElementById('clientTimeSlotsGrid');
+      const subtitle = document.getElementById('clientSlotsSubtitle');
+      const selectEl = document.getElementById('clientTime');
+      grid.innerHTML = '';
+
+      if (!selectedDate) {
+        subtitle.textContent = 'Tocá un día en el calendario para ver horarios';
+        TIME_SLOTS.forEach(slot => {
+          const pill = document.createElement('div');
+          pill.className = 'px-2.5 py-2 rounded-xl border border-crema-300 bg-crema-100 text-xs font-semibold text-choco-600 text-center';
+          pill.textContent = `${slot} hs`;
+          grid.appendChild(pill);
+        });
+        return;
+      }
+
+      subtitle.textContent = `Horarios del ${formatDateHuman(selectedDate)} (${clientCategory === 'peluqueria' ? 'Peluquería' : 'Manicura'})`;
+      const currentVal = selectEl.value;
+
+      TIME_SLOTS.forEach(slot => {
+        const busy = isSlotUnavailable(clientCategory, selectedDate, slot);
+        const isChosen = !busy && currentVal === slot;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = busy;
+
+        if (busy) {
+          btn.className = 'px-2.5 py-2 rounded-xl border border-choco-900/20 bg-choco-900/15 text-choco-700/60 text-xs font-bold line-through cursor-not-allowed';
+          btn.innerHTML = `${slot} hs <span class="block text-[9px] no-underline font-normal">No disponible</span>`;
+        } else if (isChosen) {
+          btn.className = 'px-2.5 py-2 rounded-xl border border-choco-900 bg-choco-700 text-crema-50 text-xs font-bold shadow cursor-pointer';
+          btn.innerHTML = `${slot} hs <span class="block text-[9px] font-normal">Elegido</span>`;
+        } else {
+          btn.className = 'px-2.5 py-2 rounded-xl border border-crema-300 bg-crema-100 hover:bg-crema-200 text-choco-900 text-xs font-bold cursor-pointer';
+          btn.innerHTML = `${slot} hs <span class="block text-[9px] font-normal text-choco-600">Disponible</span>`;
+        }
+
+        if (!busy) {
+          btn.onclick = () => {
+            selectEl.value = slot;
+            renderClientTimeSlots();
+          };
+        }
+        grid.appendChild(btn);
+      });
+    }
+
+    function syncSelectedTimeFromDropdown(val) {
+      if (selectedDate && isSlotUnavailable(clientCategory, selectedDate, val)) {
+        alert('Ese horario no está disponible para la fecha elegida.');
+        const firstFree = TIME_SLOTS.find(slot => !isSlotUnavailable(clientCategory, selectedDate, slot));
+        if (firstFree) document.getElementById('clientTime').value = firstFree;
+      }
+      renderClientTimeSlots();
+    }
+
+    function renderClientServices() {
+      const container = document.getElementById('clientServicesList');
+      const list = state.services[clientCategory] || [];
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-xs text-choco-600">No hay servicios cargados todavía.</p>';
+        updatePriceSummary();
+        return;
+      }
+
+      list.forEach(srv => {
+        const checked = selectedServiceIds.has(srv.id);
+        const item = document.createElement('label');
+        item.className = `flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${checked ? 'bg-crema-200 border-choco-700' : 'bg-crema-100 border-crema-300 hover:bg-crema-200/50'}`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" ${checked ? 'checked' : ''} class="accent-choco-700 w-4 h-4" />
+            <span class="text-xs sm:text-sm font-semibold text-choco-900">${srv.name}</span>
+          </div>
+          <span class="text-xs font-bold text-choco-700">$${Number(srv.price).toLocaleString('es-AR')}</span>
+        `;
+        item.querySelector('input').onchange = (e) => {
+          if (e.target.checked) selectedServiceIds.add(srv.id);
+          else selectedServiceIds.delete(srv.id);
+          renderClientServices();
+        };
+        container.appendChild(item);
+      });
+
+      updatePriceSummary();
+    }
+
+    function updatePriceSummary() {
+      const list = state.services[clientCategory] || [];
+      let total = 0;
+      list.forEach(s => {
+        if (selectedServiceIds.has(s.id)) total += Number(s.price);
+      });
+      const deposit = Math.round(total * 0.5);
+      document.getElementById('totalPriceLabel').textContent = `$${total.toLocaleString('es-AR')}`;
+      document.getElementById('depositPriceLabel').textContent = `$${deposit.toLocaleString('es-AR')}`;
+      document.getElementById('displayAlias').textContent = state.settings.alias;
+    }
+
+    function copyAlias() {
+      navigator.clipboard.writeText(state.settings.alias);
+      const btn = document.getElementById('btnCopyAlias');
+      btn.textContent = '¡Copiado!';
+      setTimeout(() => (btn.textContent = 'Copiar alias'), 1800);
+    }
+
+    function submitBooking(e) {
+      e.preventDefault();
+      if (!selectedDate) {
+        alert('Por favor seleccioná una fecha disponible en el calendario.');
+        return;
+      }
+      if (isSundayISO(selectedDate)) {
+        alert('Los domingos son no laborales. Elegí un día de lunes a sábado.');
+        return;
+      }
+      const chosenTime = document.getElementById('clientTime').value;
+      if (isSlotUnavailable(clientCategory, selectedDate, chosenTime)) {
+        alert('Ese horario ya no está disponible en esa fecha. Elegí otro horario.');
+        renderClientTimeSlots();
+        return;
+      }
+
+      const list = state.services[clientCategory] || [];
+      const chosenServices = list.filter(s => selectedServiceIds.has(s.id));
+      if (chosenServices.length === 0) {
+        alert('Seleccioná al menos un servicio.');
+        return;
+      }
+
+      const total = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const deposit = Math.round(total * 0.5);
+      const booking = {
+        id: 'bk_' + Date.now(),
+        category: clientCategory,
+        date: selectedDate,
+        time: chosenTime,
+        clientName: document.getElementById('clientName').value.trim(),
+        clientPhone: document.getElementById('clientPhone').value.replace(/\D/g, ''),
+        services: chosenServices.map(s => s.name),
+        total,
+        deposit,
+        status: 'pending'
+      };
+
+      state.bookings.unshift(booking);
+      saveState();
+
+      const targetWpp = booking.category === 'peluqueria' ? state.settings.wppHair : state.settings.wppNails;
+      const roleTitle = booking.category === 'peluqueria' ? 'la Peluquera' : 'la Manicura';
+      const msg = `Hola! Solicité un turno en *DEJAVU* (${booking.category === 'peluqueria' ? 'Peluquería' : 'Manicura'}).\n` +
+        `• *Nombre:* ${booking.clientName}\n` +
+        `• *Fecha y hora:* ${formatDateHuman(booking.date)} a las ${booking.time} hs\n` +
+        `• *Servicios:* ${booking.services.join(', ')}\n` +
+        `• *Seña (50%):* $${booking.deposit.toLocaleString('es-AR')} (Alias: ${state.settings.alias})\n\n` +
+        `Adjunto el comprobante de transferencia para confirmar mi turno.`;
+
+      const cleanWpp = targetWpp.replace(/\D/g, '');
+      const wppUrl = `https://wa.me/${cleanWpp}?text=${encodeURIComponent(msg)}`;
+
+      document.getElementById('postBookingSummary').textContent =
+        `Turno para ${booking.services.join(', ')} el ${formatDateHuman(booking.date)} a las ${booking.time} hs. Seña del 50%: $${booking.deposit.toLocaleString('es-AR')} al alias ${state.settings.alias}.`;
+      const btnWpp = document.getElementById('btnSendReceiptWpp');
+      btnWpp.href = wppUrl;
+      btnWpp.textContent = `Enviar comprobante a ${roleTitle} por WhatsApp`;
+      document.getElementById('postBookingCard').classList.remove('hidden');
+
+      e.target.reset();
+      selectedDate = '';
+      selectedServiceIds.clear();
+      document.getElementById('selectedDateDisplay').value = '';
+      renderClientView();
+    }
+
+    // ==================== ADMIN LOGIC ====================
+
+    function validateAdminDateSunday(input) {
+      if (input.value && isSundayISO(input.value)) {
+        alert('Los domingos son no laborales. Seleccioná una fecha de lunes a sábado.');
+        input.value = '';
+      }
+    }
+
+    function renderAdminBookingServices() {
+      const cat = document.getElementById('adminBkCategory').value;
+      const container = document.getElementById('adminBookingServicesList');
+      const list = state.services[cat] || [];
+      container.innerHTML = '';
+
+      list.forEach(srv => {
+        const checked = adminSelectedServiceIds.has(srv.id);
+        const item = document.createElement('label');
+        item.className = `flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${checked ? 'bg-crema-200 border-choco-700' : 'bg-crema-100 border-crema-300 hover:bg-crema-200/50'}`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="checkbox" ${checked ? 'checked' : ''} class="accent-choco-700 w-4 h-4" />
+            <span class="text-xs font-semibold text-choco-900">${srv.name}</span>
+          </div>
+          <span class="text-xs font-bold text-choco-700">$${Number(srv.price).toLocaleString('es-AR')}</span>
+        `;
+        item.querySelector('input').onchange = (e) => {
+          if (e.target.checked) adminSelectedServiceIds.add(srv.id);
+          else adminSelectedServiceIds.delete(srv.id);
+          renderAdminBookingServices();
+        };
+        container.appendChild(item);
+      });
+
+      let total = 0;
+      list.forEach(s => {
+        if (adminSelectedServiceIds.has(s.id)) total += Number(s.price);
+      });
+      document.getElementById('adminBkTotalLabel').textContent = `$${total.toLocaleString('es-AR')}`;
+      document.getElementById('adminBkDepositLabel').textContent = `$${Math.round(total * 0.5).toLocaleString('es-AR')}`;
+    }
+
+    function submitAdminBooking(e) {
+      e.preventDefault();
+      const cat = document.getElementById('adminBkCategory').value;
+      const dateVal = document.getElementById('adminBkDate').value;
+      if (!dateVal) {
+        alert('Seleccioná una fecha para el turno.');
+        return;
+      }
+      if (isSundayISO(dateVal)) {
+        alert('Los domingos son no laborales. Elegí un día de lunes a sábado.');
+        return;
+      }
+
+      const list = state.services[cat] || [];
+      const chosenServices = list.filter(s => adminSelectedServiceIds.has(s.id));
+      if (chosenServices.length === 0) {
+        alert('Marcá al menos un servicio para el turno.');
+        return;
+      }
+
+      const status = document.getElementById('adminBkStatus').value;
+      const timeVal = document.getElementById('adminBkTime').value;
+      const total = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const deposit = Math.round(total * 0.5);
+
+      const booking = {
+        id: 'bk_' + Date.now(),
+        category: cat,
+        date: dateVal,
+        time: timeVal,
+        clientName: document.getElementById('adminBkClientName').value.trim(),
+        clientPhone: document.getElementById('adminBkClientPhone').value.replace(/\D/g, ''),
+        services: chosenServices.map(s => s.name),
+        total,
+        deposit,
+        status
+      };
+
+      state.bookings.unshift(booking);
+      if (status === 'confirmed') {
+        blockSlotAndNextForBooking(cat, dateVal, timeVal);
+      }
+
+      saveState();
+      e.target.reset();
+      adminSelectedServiceIds.clear();
+      renderAdminView();
+
+      if (status === 'confirmed') {
+        openConfirmModalForBooking(booking.id);
+      } else {
+        alert('Turno cargado como pendiente de seña.');
+      }
+    }
+
+    function updatePendingBadge() {
+      const pendingCount = state.bookings.filter(b => b.status === 'pending').length;
+      const badge = document.getElementById('pendingBadge');
+      badge.textContent = pendingCount;
+      badge.classList.toggle('hidden', pendingCount === 0);
+    }
+
+    function getNextSlotLabel(timeStr) {
+      const idx = TIME_SLOTS.indexOf(timeStr);
+      if (idx !== -1 && idx + 1 < TIME_SLOTS.length) {
+        return `${TIME_SLOTS[idx + 1]} hs`;
+      }
+      return 'cierre (19:00 hs)';
+    }
+
+    function renderAdminBookings() {
+      const container = document.getElementById('adminBookingsList');
+      container.innerHTML = '';
+
+      if (state.bookings.length === 0) {
+        container.innerHTML = '<p class="text-xs text-choco-600 py-3">Aún no hay solicitudes de turnos registradas.</p>';
+        return;
+      }
+
+      state.bookings.forEach(bk => {
+        const isHair = bk.category === 'peluqueria';
+        const isConfirmed = bk.status === 'confirmed';
+        const nextSlotText = getNextSlotLabel(bk.time);
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isConfirmed ? 'bg-crema-100 border-crema-300' : 'bg-amber-50/80 border-amber-300'}`;
+
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isHair ? 'bg-choco-700 text-crema-50' : 'bg-choco-500 text-crema-50'}">
+                ${isHair ? '✂️ Peluquería' : '💅 Manicura'}
+              </span>
+              <span class="font-bold text-sm text-choco-900">${bk.clientName}</span>
+              <span class="text-xs text-choco-600">(${bk.clientPhone})</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isConfirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-900'}">
+                ${isConfirmed ? `Confirmado · ${bk.time} hs y ${nextSlotText} bloqueados` : 'Pendiente de seña'}
+              </span>
+            </div>
+            <p class="text-xs text-choco-800">
+              <strong>Fecha:</strong> ${formatDateHuman(bk.date)} · ${bk.time} hs — <strong>Servicios:</strong> ${bk.services.join(', ')}
+            </p>
+            <p class="text-xs text-choco-700">
+              Total: $${bk.total.toLocaleString('es-AR')} · <strong>Seña 50%: $${bk.deposit.toLocaleString('es-AR')}</strong>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!isConfirmed ? `
+              <button onclick="confirmBooking('${bk.id}')" class="px-3.5 py-2 rounded-xl bg-choco-800 hover:bg-choco-900 text-crema-50 text-xs font-bold shadow transition">
+                Confirmar turno
+              </button>
+            ` : `
+              <button onclick="openConfirmModalForBooking('${bk.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                Reenviar WPP
+              </button>
+            `}
+            <button onclick="deleteBooking('${bk.id}')" class="px-3 py-2 rounded-xl border border-crema-400 hover:bg-red-50 text-choco-700 hover:text-red-700 text-xs font-semibold transition">
+              Eliminar
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function confirmBooking(id) {
+      const bk = state.bookings.find(b => b.id === id);
+      if (!bk) return;
+      bk.status = 'confirmed';
+      blockSlotAndNextForBooking(bk.category, bk.date, bk.time);
+      saveState();
+      renderAdminView();
+      openConfirmModalForBooking(id);
+    }
+
+    function openConfirmModalForBooking(id) {
+      const bk = state.bookings.find(b => b.id === id);
+      if (!bk) return;
+
+      const isHair = bk.category === 'peluqueria';
+      const senderRole = isHair ? 'Peluquería (Peluquera)' : 'Manicura';
+      const text = `Hola ${bk.clientName}! Te escribimos desde *DEJAVU (${senderRole})* para confirmarte que recibimos tu seña y tu turno ya quedó agendado:\n\n` +
+        `• *Día:* ${formatDateHuman(bk.date)}\n` +
+        `• *Hora:* ${bk.time} hs\n` +
+        `• *Dirección del local:* ${state.settings.address}\n` +
+        `• *Servicios a realizar:* ${bk.services.join(', ')}\n\n` +
+        `_Recordá que podés cancelar o reprogramar tu turno con al menos 48 hs de anticipación._ ¡Te esperamos!`;
+
+      document.getElementById('modalRoleLabel').textContent = isHair ? 'la Peluquera' : 'la Manicura';
+      document.getElementById('modalMessageText').value = text;
+      const clientCleanPhone = bk.clientPhone.replace(/\D/g, '');
+      document.getElementById('modalWppLink').href = `https://wa.me/${clientCleanPhone}?text=${encodeURIComponent(text)}`;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function copyConfirmMessage() {
+      const txt = document.getElementById('modalMessageText').value;
+      navigator.clipboard.writeText(txt);
+      alert('Mensaje copiado al portapapeles.');
+    }
+
+    function deleteBooking(id) {
+      const idx = state.bookings.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const bk = state.bookings[idx];
+      state.bookings.splice(idx, 1);
+      if (bk.status === 'confirmed') {
+        const bIdx = TIME_SLOTS.indexOf(bk.time);
+        const slotsToRelease = [];
+        if (bIdx !== -1) {
+          slotsToRelease.push(TIME_SLOTS[bIdx]);
+          if (bIdx + 1 < TIME_SLOTS.length) slotsToRelease.push(TIME_SLOTS[bIdx + 1]);
+        }
+        const stillNeeded = new Set();
+        state.bookings.forEach(other => {
+          if (other.category === bk.category && other.date === bk.date && other.status === 'confirmed') {
+            const oIdx = TIME_SLOTS.indexOf(other.time);
+            if (oIdx !== -1) {
+              stillNeeded.add(TIME_SLOTS[oIdx]);
+              if (oIdx + 1 < TIME_SLOTS.length) stillNeeded.add(TIME_SLOTS[oIdx + 1]);
+            }
+          }
+        });
+        if (state.blockedSlots?.[bk.category]?.[bk.date]) {
+          state.blockedSlots[bk.category][bk.date] = state.blockedSlots[bk.category][bk.date].filter(
+            s => !slotsToRelease.includes(s) || stillNeeded.has(s)
+          );
+        }
+      }
+      saveState();
+      renderAdminView();
+    }
+
+    function addService(e) {
+      e.preventDefault();
+      const cat = document.getElementById('newServiceCat').value;
+      const name = document.getElementById('newServiceName').value.trim();
+      const price = Number(document.getElementById('newServicePrice').value);
+      if (!name || isNaN(price)) return;
+
+      state.services[cat].push({
+        id: 'srv_' + Date.now(),
+        name,
+        price
+      });
+      saveState();
+      e.target.reset();
+      renderAdminServices();
+      renderAdminBookingServices();
+    }
+
+    function removeService(cat, id) {
+      state.services[cat] = state.services[cat].filter(s => s.id !== id);
+      selectedServiceIds.delete(id);
+      adminSelectedServiceIds.delete(id);
+      saveState();
+      renderAdminServices();
+      renderAdminBookingServices();
+    }
+
+    function renderAdminServices() {
+      ['peluqueria', 'unas'].forEach(cat => {
+        const box = document.getElementById(cat === 'peluqueria' ? 'adminServicesHair' : 'adminServicesNails');
+        box.innerHTML = '';
+        state.services[cat].forEach(srv => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-crema-100 border border-crema-300 text-xs';
+          row.innerHTML = `
+            <span class="font-semibold text-choco-900">${srv.name} <strong class="text-choco-700">($${Number(srv.price).toLocaleString('es-AR')})</strong></span>
+            <button onclick="removeService('${cat}', '${srv.id}')" class="text-red-700 hover:underline font-bold ml-2">Quitar</button>
+          `;
+          box.appendChild(row);
+        });
+      });
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.alias = document.getElementById('cfgAlias').value.trim() || 'DEJAVU.RESERVAS';
+      state.settings.wppHair = document.getElementById('cfgWppHair').value.trim();
+      state.settings.wppNails = document.getElementById('cfgWppNails').value.trim();
+      state.settings.address = document.getElementById('cfgAddress').value.trim();
+      const newPass = document.getElementById('cfgAdminPass').value.trim();
+      if (newPass.length >= 4) {
+        state.settings.adminPass = newPass;
+      }
+      saveState();
+      alert('Configuración guardada correctamente.');
+    }
+
+    function renderAdminCalendar() {
+      const cat = document.getElementById('adminCalCategory').value;
+      const grid = document.getElementById('adminCalendarGrid');
+      const label = document.getElementById('adminMonthLabel');
+      const year = currentMonth.getFullYear();
+      const month = currentMonth.getMonth();
+
+      label.textContent = currentMonth.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = formatDateISO(year, month, d);
+        const sunday = isSundayISO(iso);
+        const blocked = isDateUnavailable(cat, iso);
+        const isInspected = selectedAdminInspectDate === iso;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        if (sunday) {
+          btn.disabled = true;
+          btn.className = 'h-10 rounded-lg text-xs font-bold border bg-choco-900/10 text-choco-500/60 border-crema-300 cursor-not-allowed';
+          btn.innerHTML = `${d} <span class="block text-[9px] font-normal">Domingo</span>`;
+        } else {
+          const ringCls = isInspected ? 'ring-2 ring-amber-500' : '';
+          btn.className = `h-10 rounded-lg text-xs font-bold border transition ${ringCls} ${blocked ? 'bg-choco-800 text-crema-50 border-choco-900' : 'bg-crema-100 text-choco-900 border-crema-300 hover:bg-crema-200'}`;
+          btn.innerHTML = `${d} <span class="block text-[9px] font-normal">${blocked ? 'No disp.' : 'Libre'}</span>`;
+          btn.onclick = () => {
+            selectedAdminInspectDate = iso;
+            renderAdminCalendar();
+            renderAdminDaySlots();
+          };
+        }
+        grid.appendChild(btn);
+      }
+
+      renderAdminDaySlots();
+    }
+
+    function renderAdminDaySlots() {
+      const cat = document.getElementById('adminCalCategory').value;
+      const titleEl = document.getElementById('adminDaySlotsTitle');
+      const gridEl = document.getElementById('adminDaySlotsGrid');
+      const toggleBtn = document.getElementById('btnToggleWholeDayAdmin');
+
+      if (!selectedAdminInspectDate || isSundayISO(selectedAdminInspectDate)) {
+        titleEl.textContent = 'Horarios del día seleccionado';
+        toggleBtn.classList.add('hidden');
+        gridEl.innerHTML = '<p class="col-span-full text-xs text-choco-600">Seleccioná un día laboral arriba para gestionar sus horarios.</p>';
+        return;
+      }
+
+      titleEl.textContent = `Horarios del ${formatDateHuman(selectedAdminInspectDate)} (${cat === 'peluqueria' ? 'Peluquería' : 'Manicura'})`;
+      toggleBtn.classList.remove('hidden');
+      const dayBlocked = state.blockedDates[cat]?.includes(selectedAdminInspectDate);
+      toggleBtn.textContent = dayBlocked ? 'Desbloquear día completo' : 'Bloquear día completo';
+
+      gridEl.innerHTML = '';
+      TIME_SLOTS.forEach(slot => {
+        const busy = isSlotUnavailable(cat, selectedAdminInspectDate, slot);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-2 rounded-xl border text-xs font-bold transition ${busy ? 'bg-choco-800 text-crema-50 border-choco-900' : 'bg-crema-50 text-choco-900 border-crema-300 hover:bg-crema-200'}`;
+        btn.innerHTML = `${slot} hs <span class="block text-[9px] font-normal">${busy ? 'No disp.' : 'Libre'}</span>`;
+        btn.onclick = () => {
+          if (!state.blockedSlots[cat]) state.blockedSlots[cat] = {};
+          if (!Array.isArray(state.blockedSlots[cat][selectedAdminInspectDate])) {
+            state.blockedSlots[cat][selectedAdminInspectDate] = [];
+          }
+          if (state.blockedSlots[cat][selectedAdminInspectDate].includes(slot)) {
+            state.blockedSlots[cat][selectedAdminInspectDate] = state.blockedSlots[cat][selectedAdminInspectDate].filter(x => x !== slot);
+          } else {
+            state.blockedSlots[cat][selectedAdminInspectDate].push(slot);
+          }
+          saveState();
+          renderAdminCalendar();
+        };
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function toggleSelectedAdminDayBlock() {
+      if (!selectedAdminInspectDate || isSundayISO(selectedAdminInspectDate)) return;
+      const cat = document.getElementById('adminCalCategory').value;
+      if (state.blockedDates[cat].includes(selectedAdminInspectDate)) {
+        state.blockedDates[cat] = state.blockedDates[cat].filter(d => d !== selectedAdminInspectDate);
+      } else {
+        state.blockedDates[cat].push(selectedAdminInspectDate);
+      }
+      saveState();
+      renderAdminCalendar();
+    }
+
+    function renderClientView() {
+      renderClientCalendar();
+      renderClientServices();
+    }
+
+    function renderAdminView() {
+      document.getElementById('cfgAlias').value = state.settings.alias;
+      document.getElementById('cfgWppHair').value = state.settings.wppHair;
+      document.getElementById('cfgWppNails').value = state.settings.wppNails;
+      document.getElementById('cfgAddress').value = state.settings.address;
+      document.getElementById('cfgAdminPass').value = state.settings.adminPass || 'dejavu2026';
+      renderAdminBookingServices();
+      renderAdminBookings();
+      renderAdminServices();
+      renderAdminCalendar();
+    }
+
+    function renderAll() {
+      updatePendingBadge();
+      renderClientView();
+      if (isAdminAuthenticated) {
+        renderAdminView();
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
